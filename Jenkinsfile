@@ -22,27 +22,27 @@ pipeline {
 
         stage('SCA Scan') {
             steps {
-                sh '''dependency-check.sh \
-                    --project "TP-Jenkins" \
-                    --scan . \
-                    --format HTML \
-                    --out ./dependency-check-report \
-                    --noupdate \
-                    --disableAssembly \
-                    --disableNodeJS \
-                    --disablePyPkg \
-                    --disablePyDist'''
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    sh '''dependency-check.sh \
+                        --project "TP-Jenkins" \
+                        --scan . \
+                        --format XML \
+                        --format HTML \
+                        --out ./dependency-check-report \
+                        --noupdate \
+                        --disableAssembly \
+                        --disableNodeJS \
+                        --disablePyPkg \
+                        --disablePyDist'''
+                }
             }
             post {
                 always {
-                    publishHTML(target: [
-                        allowMissing: true,
-                        alwaysLinkToLastBuild: true,
-                        keepAll: true,
-                        reportDir: 'dependency-check-report',
-                        reportFiles: 'dependency-check-report.html',
-                        reportName: 'OWASP Dependency-Check Report'
-                    ])
+                    dependencyCheckPublisher(
+                        pattern: 'dependency-check-report/dependency-check-report.xml',
+                        failedTotalCritical: 0,
+                        unstableTotalHigh: 5
+                    )
                 }
             }
         }
@@ -54,6 +54,9 @@ pipeline {
         }
         success {
             echo 'Pipeline completed successfully'
+        }
+        unstable {
+            echo 'Pipeline unstable - vulnerabilities detected'
         }
     }
 }
