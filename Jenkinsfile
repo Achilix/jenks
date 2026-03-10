@@ -4,7 +4,7 @@ pipeline {
 	stages {
 		stage('Clone Repository') {
 			steps {
-				git 'https://github.com/user/project.git'
+				git 'https://github.com/Achilix/jenks.git'
 			}
 		}
 
